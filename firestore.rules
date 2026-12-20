@@ -1,0 +1,361 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Validation Blueprints
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'displayName', 'personaName', 'personaBio',
+          'favoriteBotIds', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'displayName', 'personaName', 'personaBio',
+          'favoriteBotIds', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.personaName is string && data.personaName.size() >= 1 && data.personaName.size() <= 60
+        && data.personaBio is string && data.personaBio.size() <= 1000
+        && data.favoriteBotIds is list && data.favoriteBotIds.size() <= 100
+        && (data.favoriteBotIds.size() == 0 || (data.favoriteBotIds[0] is string && data.favoriteBotIds[0].size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBotCategory(cat) {
+      return cat in ['Fantasy', 'Sci-Fi', 'Mystery', 'Drama', 'Romance', 'Slice of Life', 'Mentors', 'Comedy'];
+    }
+
+    function isValidPalette(p) {
+      return p in ['violet', 'plum', 'crimson', 'amber', 'emerald', 'slate'];
+    }
+
+    function isValidMotif(m) {
+      return m in ['crown', 'compass', 'flame', 'moon', 'quill', 'blade'];
+    }
+
+    function isValidPov(p) {
+      return p in ['Any POV', 'Female POV', 'Male POV'];
+    }
+
+    function isValidCustomBot(data) {
+      return data.keys().hasAll([
+          'creatorId', 'creatorName', 'name', 'tagline', 'category', 'tags',
+          'greeting', 'systemPrompt', 'scenario', 'exampleDialogue',
+          'avatarUrl', 'themePalette', 'motif', 'pov', 'isMature', 'isPublic',
+          'chatCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'creatorId', 'creatorName', 'name', 'tagline', 'category', 'tags',
+          'greeting', 'systemPrompt', 'scenario', 'exampleDialogue',
+          'avatarUrl', 'themePalette', 'motif', 'pov', 'isMature', 'isPublic',
+          'chatCount', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.creatorId)
+        && data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 60
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+        && data.tagline is string && data.tagline.size() >= 1 && data.tagline.size() <= 180
+        && data.category is string && isValidBotCategory(data.category)
+        && data.tags is list && data.tags.size() <= 12
+        && (data.tags.size() == 0 || (data.tags[0] is string && data.tags[0].size() <= 32))
+        && data.greeting is string && data.greeting.size() >= 1 && data.greeting.size() <= 1500
+        && data.systemPrompt is string && data.systemPrompt.size() >= 1 && data.systemPrompt.size() <= 3000
+        && data.scenario is string && data.scenario.size() <= 1500
+        && data.exampleDialogue is string && data.exampleDialogue.size() <= 1500
+        && data.avatarUrl is string && data.avatarUrl.size() <= 512
+        && data.themePalette is string && isValidPalette(data.themePalette)
+        && data.motif is string && isValidMotif(data.motif)
+        && data.pov is string && isValidPov(data.pov)
+        && data.isMature is bool
+        && data.isPublic is bool
+        && data.chatCount is int && data.chatCount >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatSession(data) {
+      return data.keys().hasAll([
+          'ownerId', 'botId', 'botName', 'botCategory',
+          'lastMessagePreview', 'memoryNote', 'messageCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'botId', 'botName', 'botCategory',
+          'lastMessagePreview', 'memoryNote', 'messageCount', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.botId)
+        && data.botName is string && data.botName.size() >= 1 && data.botName.size() <= 80
+        && data.botCategory is string && data.botCategory.size() >= 1 && data.botCategory.size() <= 40
+        && data.lastMessagePreview is string && data.lastMessagePreview.size() <= 240
+        && data.memoryNote is string && data.memoryNote.size() <= 1000
+        && data.messageCount is int && data.messageCount >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll(['ownerId', 'role', 'content', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'role', 'content', 'createdAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.role in ['user', 'model']
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 8000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPlanId(planId) {
+      return planId in ['free', 'starter', 'plus', 'pro', 'ultra'];
+    }
+
+    function isValidUserWallet(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'tokenBalance', 'activePlanId',
+          'totalRechargedCents', 'totalTokensPurchased', 'totalTokensUsed',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'tokenBalance', 'activePlanId',
+          'totalRechargedCents', 'totalTokensPurchased', 'totalTokensUsed',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.tokenBalance is int && data.tokenBalance >= 0 && data.tokenBalance <= 10000000
+        && data.activePlanId is string && isValidPlanId(data.activePlanId)
+        && data.totalRechargedCents is int && data.totalRechargedCents >= 0 && data.totalRechargedCents <= 100000000
+        && data.totalTokensPurchased is int && data.totalTokensPurchased >= 0 && data.totalTokensPurchased <= 10000000
+        && data.totalTokensUsed is int && data.totalTokensUsed >= 0 && data.totalTokensUsed <= 10000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWalletTransaction(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'kind', 'planId', 'modelId',
+          'amountCents', 'tokensDelta', 'description', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'kind', 'planId', 'modelId',
+          'amountCents', 'tokensDelta', 'description', 'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.kind in ['recharge', 'usage']
+        && data.planId is string && data.planId.size() <= 40
+        && data.modelId is string && data.modelId.size() <= 64
+        && data.amountCents is int && data.amountCents >= 0 && data.amountCents <= 1000000
+        && data.tokensDelta is int && data.tokensDelta >= -10000 && data.tokensDelta <= 100000
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 160
+        && data.createdAt is timestamp;
+    }
+
+    // Users Collection (Strict PII & Persona Isolation)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'personaName', 'personaBio', 'favoriteBotIds', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(userId) && isOwner(userId);
+    }
+
+    // Custom Bots Collection
+    match /bots/{botId} {
+      allow get: if isValidId(botId)
+        && (resource == null || existing().isPublic == true || (isSignedIn() && existing().creatorId == request.auth.uid));
+      allow list: if existing().isPublic == true
+        || (isSignedIn() && existing().creatorId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(botId)
+        && isValidCustomBot(incoming())
+        && incoming().creatorId == request.auth.uid
+        && incoming().chatCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(botId)
+        && isValidCustomBot(incoming())
+        && (
+          (
+            existing().creatorId == request.auth.uid
+            && incoming().creatorId == existing().creatorId
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'creatorName', 'name', 'tagline', 'category', 'tags',
+              'greeting', 'systemPrompt', 'scenario', 'exampleDialogue',
+              'avatarUrl', 'themePalette', 'motif', 'pov', 'isMature', 'isPublic', 'updatedAt'
+            ])
+          )
+          ||
+          (
+            existing().isPublic == true
+            && incoming().creatorId == existing().creatorId
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == existing().updatedAt
+            && incoming().diff(existing()).affectedKeys().hasOnly(['chatCount'])
+            && incoming().chatCount == existing().chatCount + 1
+          )
+        );
+      allow delete: if isVerifiedUser()
+        && isValidId(botId)
+        && existing().creatorId == request.auth.uid;
+    }
+
+    // Chat Sessions Collection
+    match /chats/{chatId} {
+      allow get: if isSignedIn() && isValidId(chatId) && (resource == null || existing().ownerId == request.auth.uid);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(chatId)
+        && isValidChatSession(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(chatId)
+        && existing().ownerId == request.auth.uid
+        && isValidChatSession(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().botId == existing().botId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'botName', 'botCategory', 'lastMessagePreview', 'memoryNote', 'messageCount', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser()
+        && isValidId(chatId)
+        && existing().ownerId == request.auth.uid;
+
+      // Messages Subcollection (Master Gate checks parent ChatSession ownership)
+      match /messages/{messageId} {
+        allow get: if isSignedIn()
+          && isValidId(chatId)
+          && isValidId(messageId)
+          && existing().ownerId == request.auth.uid
+          && get(/databases/$(database)/documents/chats/$(chatId)).data.ownerId == request.auth.uid;
+        allow list: if isSignedIn()
+          && isValidId(chatId)
+          && existing().ownerId == request.auth.uid
+          && get(/databases/$(database)/documents/chats/$(chatId)).data.ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(chatId)
+          && isValidId(messageId)
+          && isValidChatMessage(incoming())
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/chats/$(chatId))
+          && get(/databases/$(database)/documents/chats/$(chatId)).data.ownerId == request.auth.uid;
+        allow update: if isVerifiedUser()
+          && isValidId(chatId)
+          && isValidId(messageId)
+          && existing().ownerId == request.auth.uid
+          && isValidChatMessage(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().role == existing().role
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['content'])
+          && get(/databases/$(database)/documents/chats/$(chatId)).data.ownerId == request.auth.uid;
+        allow delete: if isSignedIn()
+          && isValidId(chatId)
+          && isValidId(messageId)
+          && existing().ownerId == request.auth.uid
+          && get(/databases/$(database)/documents/chats/$(chatId)).data.ownerId == request.auth.uid;
+      }
+    }
+
+    // Wallets & Append-Only Token Ledger
+    match /wallets/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserWallet(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserWallet(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'tokenBalance', 'activePlanId', 'totalRechargedCents',
+          'totalTokensPurchased', 'totalTokensUsed', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      match /transactions/{txId} {
+        allow get: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(txId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid
+          && (!exists(/databases/$(database)/documents/wallets/$(userId))
+              || get(/databases/$(database)/documents/wallets/$(userId)).data.ownerId == request.auth.uid);
+        allow list: if isSignedIn()
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid
+          && (!exists(/databases/$(database)/documents/wallets/$(userId))
+              || get(/databases/$(database)/documents/wallets/$(userId)).data.ownerId == request.auth.uid);
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(txId)
+          && isOwner(userId)
+          && isValidWalletTransaction(incoming(), userId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/wallets/$(userId))
+          && get(/databases/$(database)/documents/wallets/$(userId)).data.ownerId == request.auth.uid;
+        allow update, delete: if false;
+      }
+    }
+  }
+}

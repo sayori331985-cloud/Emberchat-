@@ -1,0 +1,359 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user settings, active roleplay persona, and favorite bot references.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "personaName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "personaBio": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "favoriteBotIds": {
+          "type": "array",
+          "description": "Up to 100 favorite bot identifiers"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "displayName", "personaName", "personaBio", "favoriteBotIds", "createdAt", "updatedAt"]
+    },
+    "CustomBot": {
+      "title": "CustomBot",
+      "description": "User-created AI character bot definition.",
+      "type": "object",
+      "properties": {
+        "creatorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "tagline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Fantasy", "Sci-Fi", "Mystery", "Drama", "Romance", "Slice of Life", "Mentors", "Comedy"]
+        },
+        "tags": {
+          "type": "array",
+          "description": "Up to 12 short character tags"
+        },
+        "greeting": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1500
+        },
+        "systemPrompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 3000
+        },
+        "scenario": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1500
+        },
+        "exampleDialogue": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1500
+        },
+        "avatarUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 512
+        },
+        "themePalette": {
+          "type": "string",
+          "enum": ["violet", "plum", "crimson", "amber", "emerald", "slate"]
+        },
+        "motif": {
+          "type": "string",
+          "enum": ["crown", "compass", "flame", "moon", "quill", "blade"]
+        },
+        "pov": {
+          "type": "string",
+          "enum": ["Any POV", "Female POV", "Male POV"]
+        },
+        "isMature": {
+          "type": "boolean"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "chatCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "creatorId",
+        "creatorName",
+        "name",
+        "tagline",
+        "category",
+        "tags",
+        "greeting",
+        "systemPrompt",
+        "scenario",
+        "exampleDialogue",
+        "avatarUrl",
+        "themePalette",
+        "motif",
+        "pov",
+        "isMature",
+        "isPublic",
+        "chatCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatSession": {
+      "title": "ChatSession",
+      "description": "A user's persistent conversation thread with an AI bot.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "botId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "botName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "botCategory": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "lastMessagePreview": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "memoryNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "messageCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "botId", "botName", "botCategory", "lastMessagePreview", "memoryNote", "messageCount", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual message inside a user's chat session.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "model"]
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "role", "content", "createdAt"]
+    },
+    "UserWallet": {
+      "title": "UserWallet",
+      "description": "User token wallet balance, active recharge plan, and lifetime usage totals.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tokenBalance": {
+          "type": "integer"
+        },
+        "activePlanId": {
+          "type": "string",
+          "enum": ["free", "starter", "plus", "pro", "ultra"]
+        },
+        "totalRechargedCents": {
+          "type": "integer"
+        },
+        "totalTokensPurchased": {
+          "type": "integer"
+        },
+        "totalTokensUsed": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "tokenBalance",
+        "activePlanId",
+        "totalRechargedCents",
+        "totalTokensPurchased",
+        "totalTokensUsed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WalletTransaction": {
+      "title": "WalletTransaction",
+      "description": "Immutable ledger entry for token recharges and powerful AI message usage.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["recharge", "usage"]
+        },
+        "planId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "modelId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64
+        },
+        "amountCents": {
+          "type": "integer"
+        },
+        "tokensDelta": {
+          "type": "integer"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "kind",
+        "planId",
+        "modelId",
+        "amountCents",
+        "tokensDelta",
+        "description",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user persona and favorites document."
+    },
+    "/bots/{botId}": {
+      "schema": { "$ref": "#/entities/CustomBot" },
+      "description": "Community and private user-created AI character bots."
+    },
+    "/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatSession" },
+      "description": "User conversation session headers."
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Ordered message log belonging to a chat session."
+    },
+    "/wallets/{userId}": {
+      "schema": { "$ref": "#/entities/UserWallet" },
+      "description": "Private user token balance and active recharge plan."
+    },
+    "/wallets/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/WalletTransaction" },
+      "description": "Append-only wallet recharge and token consumption ledger."
+    }
+  }
+}
